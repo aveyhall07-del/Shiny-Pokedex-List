@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1025 Shiny Dex &amp; Hunt Tracker</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: #171d28;
+      --panel-2: #1f2736;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --border: #2c374b;
+      --accent: #4ea8de;
+      --shiny: #f59e0b;
+      --locked: #ef4444;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .io-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+    }
+
+    button {
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #283347;
+      border-color: #465775;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+    }
+
+    .progress-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .progress-section h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .overall-bar-wrap {
+      margin-bottom: 14px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--shiny));
+      transition: width 0.25s ease;
+    }
+
+    .regions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .region-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .region-item .bar-header {
+      font-size: 0.78rem;
+    }
+
+    .region-item .bar-track {
+      height: 7px;
+    }
+
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .dex-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dex-card.is-shiny {
+      border-color: var(--shiny);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+
+    .dex-card.is-locked {
+      border-color: rgba(239, 68, 68, 0.6);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dex-num {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .lock-badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .sprite-box {
+      background: var(--panel-2);
+      border-radius: 10px;
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .sprite-box img {
+      max-height: 98px;
+      max-width: 98px;
+      object-fit: contain;
+    }
+
+    .pokemon-name {
+      font-weight: 700;
+      font-size: 1rem;
+      text-transform: capitalize;
+    }
+
+    .types-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .type-pill {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .shiny-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-2);
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .shiny-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shiny-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--shiny);
+      cursor: pointer;
+    }
+
+    .btn-lock {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+
+    .btn-lock.active {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--locked);
+      color: #fecaca;
+    }
+
+    .counters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .counter-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .counter-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .counter-box strong {
+      display: block;
+      font-size: 0.9rem;
+      margin: 2px 0 4px;
+    }
+
+    .counter-actions {
+    display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .counter-actions button {
+      padding: 2px 7px;
+      font-size: 0.75rem;
+    }
+
+    .game-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+
+    .game-row label {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .game-row input {
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>1025 Shiny Dex &amp; Hunt Tracker</h1>
+      <div class="io-actions">
+        <button type="button" id="exportBtn">Export JSON</button>
+        <button type="button" id="importBtn">Import JSON</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+        <button type="button" id="resetAllBtn">Clear All Data</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="controls-bar">
+      <input type="search" id="searchInput" placeholder="Search name or # (e.g. 25, umbreon)..." />
+      <select id="generationFilter">
+        <option value="all">All Generations / Regions</option>
+        <option value="1">Gen 1 - Kanto (#1-151)</option>
+        <option value="2">Gen 2 - Johto (#152-251)</option>
+        <option value="3">Gen 3 - Hoenn (#252-386)</option>
+        <option value="4">Gen 4 - Sinnoh (#387-493)</option>
+        <option value="5">Gen 5 - Unova (#494-649)</option>
+        <option value="6">Gen 6 - Kalos (#650-721)</option>
+        <option value="7">Gen 7 - Alola (#722-809)</option>
+        <option value="8">Gen 8 - Galar (#810-905)</option>
+        <option value="9">Gen 9 - Paldea (#906-1025)</option>
+      </select>
+      <select id="typeFilter">
+        <option value="all">All Types</option>
+      </select>
+      <select id="statusFilter">
+        <option value="all">All Entries</option>
+        <option value="shiny">Shiny Obtained</option>
+        <option value="unobtained">Shiny Not Obtained</option>
+        <option value="locked">Shiny Locked</option>
+        <option value="dups">Has Duplicates</option>
+        <option value="resets">Has Resets</option>
+        <option value="fails">Has Fails</option>
+        <option value="hasGame">Has Game Recorded</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section class="progress-section">
+      <h2>Progress by Region &amp; Overall</h2>
+      <div class="overall-bar-wrap" id="overallProgress"></div>
+      <div class="regions-grid" id="regionsProgress"></div>
+    </section>
+
+    <section class="dex-grid" id="dexGrid"></section>
+  </main>
+
+  <script>
+    const TOTAL_DEX = 1025;
+    const STORAGE_KEY = "shiny_dex_1025_v1";
+
+    const REGIONS = [
+      { gen: 1, name: "Kanto", start: 1, end: 151 },
+      { gen: 2, name: "Johto", start: 152, end: 251 },
+      { gen: 3, name: "Hoenn", start: 252, end: 386 },
+      { gen: 4, name: "Sinnoh", start: 387, end: 493 },
+      { gen: 5, name: "Unova", start: 494, end: 649 },
+      { gen: 6, name: "Kalos", start: 650, end: 721 },
+      { gen: 7, name: "Alola", start: 722, end: 809 },
+      { gen: 8, name: "Galar", start: 810, end: 905 },
+      { gen: 9, name: "Paldea", start: 906, end: 1025 }
+    ];
+
+    const ALL_TYPES = [
+      "normal", "fire", "water", "electric", "grass", "ice",
+      "fighting", "poison", "ground", "flying", "psychic", "bug",
+      "rock", "ghost", "dragon", "dark", "steel", "fairy"
+    ];
+
+    let pokemonCatalog = Array.from({ length: TOTAL_DEX }, (_, idx) => {
+      const id = idx + 1;
+      const genInfo = REGIONS.find((r) => id >= r.start && id <= r.end);
+      return {
+        id,
+        name: `#${id}`,
+        gen: genInfo ? genInfo.gen : 1,
+        region: genInfo ? genInfo.name : "Unknown",
+        types: []
+      };
+    });
+
+    let userProgress = loadProgress();
+
+    function defaultEntry() {
+      return {
+        shiny: false,
+        locked: false,
+        resets: 0,
+        dups: 0,
+        fails: 0,
+        game: ""
+      };
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return typeof parsed === "object" && parsed !== null ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
+    }
+
+    function getEntry(id) {
+      if (!userProgress[id]) {
+        userProgress[id] = defaultEntry();
+      }
+      return userProgress[id];
+    }
+
+    function getArtworkUrl(id, isShiny) {
+      const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
+      return isShiny ? `${base}/shiny/${id}.png` : `${base}/${id}.png`;
+    }
+
+    function populateTypeFilter() {
+      const select = document.getElementById("typeFilter");
+      ALL_TYPES.forEach((type) => {
+        const opt = document.createElement("option");
+        opt.value = type;
+        opt.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+        select.appendChild(opt);
+      });
+    }
+
+    async function enrichCatalogFromPokeApi() {
+      try {
+        const listRes = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${TOTAL_DEX}&offset=0`);
+        if (listRes.ok) {
+          const listData = await listRes.json();
+          listData.results.forEach((item, index) => {
+            if (pokemonCatalog[index]) {
+              pokemonCatalog[index].name = item.name.replace(/-/g, " ");
+            }
+          });
+          renderAll();
+        }
+
+        const typePromises = ALL_TYPES.map(async (typeName) => {
+          const res = await fetch(`https://pokeapi.co/api/v2/type/${typeName}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          data.pokemon.forEach(({ pokemon }) => {
+            const parts = pokemon.url.split("/").filter(Boolean);
+            const id = Number(parts[parts.length - 1]);
+            if (id >= 1 && id <= TOTAL_DEX && pokemonCatalog[id - 1]) {
+              if (!pokemonCatalog[id - 1].types.includes(typeName)) {
+                pokemonCatalog[id - 1].types.push(typeName);
+              }
+            }
+          });
+        });
+
+        await Promise.allSettled(typePromises);
+        renderAll();
+      } catch {
+        // Keep #id fallback names if offline
+      }
+    }
+
+    function computeStats() {
+      let uniqueShinies = 0;
+      let totalDups = 0;
+      let lockedCount = 0;
+      let totalResets = 0;
+      let totalFails = 0;
+      let gamesRecorded = 0;
+
+      for (let id = 1; id <= TOTAL_DEX; id++) {
+        const entry = getEntry(id);
+        if (entry.shiny) uniqueShinies += 1;
+        totalDups += Number(entry.dups) || 0;
+        if (entry.locked) lockedCount += 1;
+        totalResets += Number(entry.resets) || 0;
+        totalFails += Number(entry.fails) || 0;
+        if (entry.game && entry.game.trim().length > 0) gamesRecorded += 1;
+      }
+
+      return {
+        uniqueShinies,
+        totalShinyOwned: uniqueShinies + totalDups,
+        totalDups,
+        lockedCount,
+        totalResets,
+        totalFails,
+        gamesRecorded
+      };
+    }
+
+    function renderStats() {
+      const stats = computeStats();
+      const cards = [
+        { label: "Unique Shinies", value: `${stats.uniqueShinies} / ${TOTAL_DEX}` },
+        { label: "Duplicates", value: stats.totalDups },
+        { label: "Total Shinies (+Dups)", value: stats.totalShinyOwned },
+        { label: "Shiny Locked", value: stats.lockedCount },
+        { label: "Total Resets", value: stats.totalResets },
+        { label: "Total Fails", value: stats.totalFails },
+        { label: "Games Logged", value: stats.gamesRecorded }
+      ];
+
+      const container = document.getElementById("statsGrid");
+      container.innerHTML = cards
+        .map(
+          (c) => `
+          <div class="stat-card">
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value">${c.value}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderProgressBars() {
+      const stats = computeStats();
+      const overallPct = ((stats.uniqueShinies / TOTAL_DEX) * 100).toFixed(1);
+
+      document.getElementById("overallProgress").innerHTML = `
+        <div class="bar-header">
+          <strong>Overall Shiny Dex</strong>
+          <span>${stats.uniqueShinies} / ${TOTAL_DEX} (${overallPct}%)</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: ${overallPct}%"></div>
+        </div>
+      `;
+
+      const regionsHtml = REGIONS.map((region) => {
+        const count = region.end - region.start + 1;
+        let obtained = 0;
+        for (let id = region.start; id <= region.end; id++) {
+          if (getEntry(id).shiny) obtained += 1;
+        }
+        const pct = ((obtained / count) * 100).toFixed(1);
+        return `
+          <div class="region-item">
+            <div class="bar-header">
+              <span><strong>${region.name}</strong> (Gen ${region.gen})</span>
+              <span>${obtained}/${count} (${pct}%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("regionsProgress").innerHTML = regionsHtml;
+    }
+
+    function matchesFilters(mon) {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const genVal = document.getElementById("generationFilter").value;
+      const typeVal = document.getElementById("typeFilter").value;
+      const statusVal = document.getElementById("statusFilter").value;
+      const entry = getEntry(mon.id);
+
+      if (query) {
+        const cleanNum = query.replace(/^#/, "");
+        const matchesNum = String(mon.id) === cleanNum || String(mon.id).padStart(4, "0").includes(cleanNum);
+        const matchesName = mon.name.toLowerCase().includes(query);
+        if (!matchesNum && !matchesName) return false;
+      }
+
+      if (genVal !== "all" && String(mon.gen) !== genVal) {
+        return false;
+      }
+
+      if (typeVal !== "all" && !mon.types.includes(typeVal)) {
+        return false;
+      }
+
+      if (statusVal === "shiny" && !entry.shiny) return false;
+      if (statusVal === "unobtained" && entry.shiny) return false;
+      if (statusVal === "locked" && !entry.locked) return false;
+      if (statusVal === "dups" && (Number(entry.dups) || 0) <= 0) return false;
+      if (statusVal === "resets" && (Number(entry.resets) || 0) <= 0) return false;
+      if (statusVal === "fails" && (Number(entry.fails) || 0) <= 0) return false;
+      if (statusVal === "hasGame" && (!entry.game || !entry.game.trim())) return false;
+
+      return true;
+    }
+
+    function renderDexGrid() {
+      const grid = document.getElementById("dexGrid");
+      const filtered = pokemonCatalog.filter(matchesFilters);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No Pokemon match the current search or filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((mon) => {
+          const entry = getEntry(mon.id);
+          const isShiny = Boolean(entry.shiny);
+          const isLocked = Boolean(entry.locked);
+          const imgSrc = getArtworkUrl(mon.id, isShiny);
+          const fallbackSrc = getArtworkUrl(mon.id, false);
+          const typesBadges = mon.types
+            .map((t) => `<span class="type-pill">${t}</span>`)
+            .join("");
+
+          return `
+            <article class="dex-card ${isShiny ? "is-shiny" : ""} ${isLocked ? "is-locked" : ""}" data-id="${mon.id}">
+              <div class="card-top">
+                <span class="dex-num">#${String(mon.id).padStart(4, "0")}</span>
+                <span>${mon.region}</span>
+                ${isLocked ? `<span class="lock-badge">Shiny Locked</span>` : ""}
+              </div>
+
+              <div class="sprite-box">
+                <img
+                  src="${imgSrc}"
+                  alt="${mon.name} ${isShiny ? "shiny" : "standard"} artwork"
+                  loading="lazy"
+                  onerror="if(this.src!=='${fallbackSrc}')this.src='${fallbackSrc}';"
+                />
+              </div>
+
+              <div class="pokemon-name">${mon.name}</div>
+              <div class="types-row">${typesBadges}</div>
+
+              <div class="shiny-toggle-row">
+                <label class="shiny-label">
+                  <input
+                    type="checkbox"
+                    class="shiny-checkbox"
+                    ${isShiny ? "checked" : ""}
+                    ${isLocked ? "disabled" : ""}
+                  />
+                  <span>Shiny Obtained</span>
+                </label>
+                <button type="button" class="btn-lock ${isLocked ? "active" : ""}">
+                  ${isLocked ? "Locked" : "Lock"}
+                </button>
+              </div>
+
+              <div class="counters-grid">
+                <div class="counter-box">
+                  <span>Resets</span>
+                  <strong>${entry.resets}</strong>
+                  <div class="counter-actions">
+                    <button type="button" class="cnt-btn" data-field="resets" data-delta="-1">-</button>
+                    <button type="button" class="cnt-btn" data-field="resets" data-delta="1">+</button>
+                  </div>
+                </div>
+                <div class="counter-box">
+                  <span>Dups</span>
+                  <strong>${entry.dups}</strong>
+                  <div class="counter-actions">
+                    <button type="button" class="cnt-btn" data-field="dups" data-delta="-1">-</button>
+                    <button type="button" class="cnt-btn" data-field="dups" data-delta="1">+</button>
+                  </div>
+                </div>
+                <div class="counter-box">
+                  <span>Fails</span>
+                  <strong>${entry.fails}</strong>
+                  <div class="counter-actions">
+                    <button type="button" class="cnt-btn" data-field="fails" data-delta="-1">-</button>
+                    <button type="button" class="cnt-btn" data-field="fails" data-delta="1">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="game-row">
+                <label for="game-${mon.id}">Game Obtained</label>
+                <input
+                  id="game-${mon.id}"
+                  type="text"
+                  class="game-input"
+                  placeholder="e.g. Violet, Legends Arceus..."
+                  value="${escapeAttr(entry.game || "")}"
+                />
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderAll() {
+      renderStats();
+      renderProgressBars();
+      renderDexGrid();
+    }
+
+    document.getElementById("dexGrid").addEventListener("change", (e) => {
+      const card = e.target.closest(".dex-card");
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      const entry = getEntry(id);
+
+      if (e.target.classList.contains("shiny-checkbox")) {
+        if (entry.locked) {
+          e.target.checked = Boolean(entry.shiny);
+          return;
+        }
+        entry.shiny = e.target.checked;
+        saveProgress();
+        renderStats();
+        renderProgressBars();
+        renderDexGrid();
+      } else if (e.target.classList.contains("game-input")) {
+        entry.game = e.target.value;
+        saveProgress();
+        renderStats();
+      }
+    });
+
+    document.getElementById("dexGrid").addEventListener("click", (e) => {
+      const card = e.target.closest(".dex-card");
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      const entry = getEntry(id);
+
+      if (e.target.classList.contains("btn-lock")) {
+        entry.locked = !entry.locked;
+        saveProgress();
+        renderStats();
+        renderDexGrid();
+        return;
+      }
+
+      if (e.target.classList.contains("cnt-btn")) {
+        const field = e.target.dataset.field;
+        const delta = Number(e.target.dataset.delta);
+        const nextVal = Math.max(0, (Number(entry[field]) || 0) + delta);
+        entry[field] = nextVal;
+        saveProgress();
+        renderStats();
+        renderDexGrid();
+      }
+    });
+
+    ["searchInput", "generationFilter", "typeFilter", "statusFilter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderDexGrid);
+      document.getElementById(id).addEventListener("change", renderDexGrid);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(userProgress, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shiny-dex-1025-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (typeof data === "object" && data !== null) {
+          userProgress = data;
+          saveProgress();
+          renderAll();
+        }
+      } catch {
+        alert("Invalid JSON backup file.");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (!confirm("Clear all shiny checkboxes, locks, counters, and game entries?")) return;
+      userProgress = {};
+      saveProgress();
+      renderAll();
+    });
+
+    populateTypeFilter();
+    renderAll();
+    enrichCatalogFromPokeApi();
+  </script>
+</body>
+</html>
